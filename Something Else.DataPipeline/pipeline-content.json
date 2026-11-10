@@ -1,0 +1,24 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "name": "test variable",
+        "type": "SetVariable",
+        "dependsOn": [],
+        "policy": {
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "variableName": "test",
+          "value": "dummy"
+        }
+      }
+    ],
+    "variables": {
+      "test": {
+        "type": "String"
+      }
+    }
+  }
+}
