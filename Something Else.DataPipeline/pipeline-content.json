@@ -13,6 +13,26 @@
           "variableName": "test",
           "value": "dummy"
         }
+      },
+      {
+        "name": "another_test variable",
+        "type": "SetVariable",
+        "dependsOn": [
+          {
+            "activity": "test variable",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "policy": {
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "variableName": "test",
+          "value": "dummy"
+        }
       }
     ],
     "variables": {
