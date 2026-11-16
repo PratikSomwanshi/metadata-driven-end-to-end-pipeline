@@ -1,0 +1,174 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "name": "PAGE VARIABLE",
+        "type": "SetVariable",
+        "dependsOn": [],
+        "policy": {
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "variableName": "PAGE VARIABLE",
+          "value": 1
+        }
+      },
+      {
+        "name": "PAGE_SIZE VARIABLE",
+        "type": "SetVariable",
+        "dependsOn": [],
+        "policy": {
+          "secureOutput": false,
+          "secureInput": false
+        },
+        "typeProperties": {
+          "variableName": "PAGE_SIZE VARIABLE",
+          "value": 5
+        }
+      },
+      {
+        "name": "LOOP ALL DATA",
+        "type": "Until",
+        "dependsOn": [
+          {
+            "activity": "PAGE VARIABLE",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          },
+          {
+            "activity": "PAGE_SIZE VARIABLE",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ],
+        "typeProperties": {
+          "expression": {
+            "value": "@not(lessOrEquals(\n    variables('PAGE VARIABLE')\n    , variables('TOTAL_PAGES VARIABLE')))",
+            "type": "Expression"
+          },
+          "activities": [
+            {
+              "name": "FETCHING API DATA",
+              "type": "WebActivity",
+              "dependsOn": [],
+              "policy": {
+                "timeout": "0.12:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureOutput": false,
+                "secureInput": false
+              },
+              "typeProperties": {
+                "method": "GET",
+                "headers": {
+                  "X-API-Key": "ubereats-demo-key-123"
+                },
+                "relativeUrl": {
+                  "value": "@concat(\n    pipeline().parameters.RELATIVE_URL,\n    '?page=', variables('PAGE VARIABLE'), '&page_size=', variables('PAGE_SIZE VARIABLE')\n)",
+                  "type": "Expression"
+                }
+              },
+              "externalReferences": {
+                "connection": "fd191564-1c4e-487d-b193-afaafa23a7fd"
+              }
+            },
+            {
+              "name": "TOTAL_PAGES VARIABLE",
+              "type": "SetVariable",
+              "dependsOn": [
+                {
+                  "activity": "FETCHING API DATA",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ],
+              "policy": {
+                "secureOutput": false,
+                "secureInput": false
+              },
+              "typeProperties": {
+                "variableName": "TOTAL_PAGES VARIABLE",
+                "value": {
+                  "value": "@activity('FETCHING API DATA').output.pagination.total_pages",
+                  "type": "Expression"
+                }
+              }
+            },
+            {
+              "name": "UPDATE PAGE VARIABLE",
+              "type": "SetVariable",
+              "dependsOn": [
+                {
+                  "activity": "TEMP PAGE VARIABLE",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ],
+              "policy": {
+                "secureOutput": false,
+                "secureInput": false
+              },
+              "typeProperties": {
+                "variableName": "PAGE VARIABLE",
+                "value": {
+                  "value": "@variables('TEMP PAGE VARIABLE')",
+                  "type": "Expression"
+                }
+              }
+            },
+            {
+              "name": "TEMP PAGE VARIABLE",
+              "type": "SetVariable",
+              "dependsOn": [
+                {
+                  "activity": "FETCHING API DATA",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ],
+              "policy": {
+                "secureOutput": false,
+                "secureInput": false
+              },
+              "typeProperties": {
+                "variableName": "TEMP PAGE VARIABLE",
+                "value": {
+                  "value": "@add(variables('PAGE VARIABLE'), 1)",
+                  "type": "Expression"
+                }
+              }
+            }
+          ],
+          "timeout": "0.12:00:00"
+        }
+      }
+    ],
+    "parameters": {
+      "RELATIVE_URL": {
+        "type": "String",
+        "defaultValue": "payments"
+      }
+    },
+    "variables": {
+      "PAGE VARIABLE": {
+        "type": "Integer"
+      },
+      "PAGE_SIZE VARIABLE": {
+        "type": "Integer"
+      },
+      "TOTAL_PAGES VARIABLE": {
+        "type": "Integer",
+        "defaultValue": 1
+      },
+      "TEMP PAGE VARIABLE": {
+        "type": "Integer"
+      }
+    }
+  }
+}
