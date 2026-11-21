@@ -2,16 +2,7 @@
   "properties": {
     "activities": [
       {
-        "name": "FETCHING TABLE DETAILS",
         "type": "Lookup",
-        "dependsOn": [],
-        "policy": {
-          "timeout": "0.12:00:00",
-          "retry": 0,
-          "retryIntervalInSeconds": 30,
-          "secureOutput": false,
-          "secureInput": false
-        },
         "typeProperties": {
           "source": {
             "type": "AzureSqlSource",
@@ -19,45 +10,43 @@
               "value": "select * from uber.pipeline_control\nwhere is_active  = 1",
               "type": "Expression"
             },
-            "queryTimeout": "02:00:00",
-            "partitionOption": "None"
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00"
           },
-          "firstRowOnly": false,
           "datasetSettings": {
-            "annotations": [],
             "type": "AzureSqlTable",
-            "schema": [],
             "typeProperties": {
               "database": "free-sql-db-5456650"
             },
+            "schema": [],
             "externalReferences": {
               "connection": "362b540d-8199-4490-807b-a976f336d960"
-            }
-          }
-        }
+            },
+            "annotations": []
+          },
+          "firstRowOnly": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "FETCHING TABLE DETAILS",
+        "dependsOn": []
       },
       {
-        "name": "LOOPING ALL TABLE DETAILS",
         "type": "ForEach",
-        "dependsOn": [
-          {
-            "activity": "FETCHING TABLE DETAILS",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          }
-        ],
         "typeProperties": {
+          "isSequential": false,
           "items": {
             "value": "@activity('FETCHING TABLE DETAILS').output.value",
             "type": "Expression"
           },
-          "isSequential": false,
           "activities": [
             {
-              "name": "SQL ADLS AND API TO BRONZE",
               "type": "Switch",
-              "dependsOn": [],
               "typeProperties": {
                 "on": {
                   "value": "@item().source_name",
@@ -68,84 +57,82 @@
                     "value": "ADLS",
                     "activities": [
                       {
-                        "name": "GENERIC RAW TO ADLS",
                         "type": "Copy",
-                        "dependsOn": [],
-                        "policy": {
-                          "timeout": "0.12:00:00",
-                          "retry": 0,
-                          "retryIntervalInSeconds": 30,
-                          "secureOutput": false,
-                          "secureInput": false
-                        },
                         "typeProperties": {
                           "source": {
                             "type": "JsonSource",
+                            "formatSettings": {
+                              "type": "JsonReadSettings"
+                            },
                             "storeSettings": {
                               "type": "AzureBlobFSReadSettings",
                               "recursive": true,
                               "enablePartitionDiscovery": false
                             },
-                            "formatSettings": {
-                              "type": "JsonReadSettings"
-                            },
                             "datasetSettings": {
-                              "annotations": [],
                               "type": "Json",
                               "typeProperties": {
                                 "location": {
                                   "type": "AzureBlobFSLocation",
-                                  "fileName": {
-                                    "value": "@item().table_name",
-                                    "type": "Expression"
-                                  },
+                                  "fileSystem": "uber-eats-adls",
                                   "folderPath": "raw",
-                                  "fileSystem": "uber-eats-adls"
+                                  "fileName": {
+                                    "value": "@concat(\n    item().table_name, '.',\n    item().source_file_format\n)",
+                                    "type": "Expression"
+                                  }
                                 }
                               },
                               "schema": {},
                               "externalReferences": {
                                 "connection": "44a0db8a-7a06-4dec-96ab-7498d0e3a948"
-                              }
+                              },
+                              "annotations": []
                             }
                           },
                           "sink": {
-                            "type": "DelimitedTextSink",
-                            "storeSettings": {
-                              "type": "AzureBlobFSWriteSettings"
-                            },
+                            "type": "ParquetSink",
                             "formatSettings": {
-                              "type": "DelimitedTextWriteSettings",
-                              "fileExtension": ".txt"
+                              "type": "ParquetWriteSettings",
+                              "enableVertiParquet": true
+                            },
+                            "storeSettings": {
+                              "type": "LakehouseWriteSettings"
                             },
                             "datasetSettings": {
-                              "annotations": [],
-                              "type": "DelimitedText",
+                              "type": "Parquet",
                               "typeProperties": {
                                 "location": {
-                                  "type": "AzureBlobFSLocation",
-                                  "fileName": {
-                                    "value": "@concat(\n    split(item().table_name, '.')[0], '_',\n    formatDateTime(utcNow(), 'yyyyMMdd_HHmmss'),\n    '.csv'\n)",
-                                    "type": "Expression"
-                                  },
+                                  "type": "LakehouseLocation",
                                   "folderPath": {
-                                    "value": "@concat(\n    'bronze/csv',\n    '/', split(item().table_name, '.')[0]\n)",
+                                    "value": "@concat(     'landing/adls',     '/', item().table_name )",
                                     "type": "Expression"
                                   },
-                                  "fileSystem": "uber-eats-adls"
+                                  "fileName": {
+                                    "value": "@concat(     item().table_name, '_',     variables('START_TIME'), '.parquet' )",
+                                    "type": "Expression"
+                                  }
                                 },
-                                "columnDelimiter": ",",
-                                "escapeChar": "\\",
-                                "firstRowAsHeader": true,
-                                "quoteChar": "\""
+                                "compressionCodec": "snappy"
                               },
                               "schema": [],
-                              "externalReferences": {
-                                "connection": "44a0db8a-7a06-4dec-96ab-7498d0e3a948"
-                              }
+                              "connectionSettings": {
+                                "name": "Lakehouse",
+                                "properties": {
+                                  "type": "Lakehouse",
+                                  "typeProperties": {
+                                    "artifactId": "634e2f99-f03c-b5a0-4e0f-60c3f48c698a",
+                                    "workspaceId": "00000000-0000-0000-0000-000000000000",
+                                    "rootFolder": "Files"
+                                  },
+                                  "externalReferences": {
+                                    "connection": "c585a3ea-8f04-4f42-b353-aa1025eaaa1a"
+                                  },
+                                  "annotations": []
+                                }
+                              },
+                              "annotations": []
                             }
                           },
-                          "enableStaging": false,
                           "translator": {
                             "type": "TabularTranslator",
                             "typeConversion": true,
@@ -158,8 +145,18 @@
                               "treatStructAsString": false,
                               "flattenColumnDelimiter": "."
                             }
-                          }
-                        }
+                          },
+                          "enableStaging": false
+                        },
+                        "policy": {
+                          "timeout": "0.12:00:00",
+                          "retry": 0,
+                          "retryIntervalInSeconds": 30,
+                          "secureInput": false,
+                          "secureOutput": false
+                        },
+                        "name": "GENERIC RAW TO ADLS",
+                        "dependsOn": []
                       }
                     ]
                   },
@@ -167,46 +164,40 @@
                     "value": "API",
                     "activities": [
                       {
-                        "name": "INVOKE API PIPELINE",
                         "type": "InvokePipeline",
-                        "state": "Inactive",
-                        "onInactiveMarkAs": "Succeeded",
-                        "dependsOn": [],
+                        "typeProperties": {
+                          "parameters": {
+                            "RELATIVE_URL": {
+                              "value": "@item().table_name",
+                              "type": "Expression"
+                            }
+                          },
+                          "waitOnCompletion": true,
+                          "workspaceId": "eb3264e2-1695-45a1-abf1-34566e5c27f7",
+                          "pipelineId": "528f39ad-96fd-44a7-8874-0c7ec02079b0",
+                          "operationType": "InvokeFabricPipeline"
+                        },
+                        "externalReferences": {
+                          "connection": "4c279a38-bcd8-4eea-9332-22241333dccc"
+                        },
                         "policy": {
                           "timeout": "0.12:00:00",
                           "retry": 0,
                           "retryIntervalInSeconds": 30,
-                          "secureOutput": false,
-                          "secureInput": false
+                          "secureInput": false,
+                          "secureOutput": false
                         },
-                        "typeProperties": {
-                          "waitOnCompletion": true,
-                          "operationType": "InvokeFabricPipeline",
-                          "pipelineId": "528f39ad-96fd-44a7-8874-0c7ec02079b0",
-                          "workspaceId": "eb3264e2-1695-45a1-abf1-34566e5c27f7",
-                          "parameters": {
-                            "RELATIVE_URL": "@item().table_name"
-                          }
-                        },
-                        "externalReferences": {
-                          "connection": "4c279a38-bcd8-4eea-9332-22241333dccc"
-                        }
+                        "name": "INVOKE API PIPELINE",
+                        "state": "Inactive",
+                        "onInactiveMarkAs": "Succeeded",
+                        "dependsOn": []
                       }
                     ]
                   }
                 ],
                 "defaultActivities": [
                   {
-                    "name": "GENERIC SQL TO ADLS",
                     "type": "Copy",
-                    "dependsOn": [],
-                    "policy": {
-                      "timeout": "0.12:00:00",
-                      "retry": 0,
-                      "retryIntervalInSeconds": 30,
-                      "secureOutput": false,
-                      "secureInput": false
-                    },
                     "typeProperties": {
                       "source": {
                         "type": "SqlServerSource",
@@ -214,57 +205,61 @@
                           "value": "@concat(\n    'SELECT * FROM ',\n    item().schema_name, '.',\n    item().table_name,\n    ' WHERE ',\n    item().watermark_column,\n    ' > ''',\n    item().last_watermark_value,\n    ''''\n)",
                           "type": "Expression"
                         },
-                        "queryTimeout": "02:00:00",
                         "partitionOption": "None",
+                        "queryTimeout": "02:00:00",
                         "datasetSettings": {
-                          "annotations": [],
                           "type": "SqlServerTable",
-                          "schema": [],
                           "typeProperties": {
                             "database": "free-sql-db-5456650"
                           },
+                          "schema": [],
                           "externalReferences": {
                             "connection": "362b540d-8199-4490-807b-a976f336d960"
-                          }
+                          },
+                          "annotations": []
                         }
                       },
                       "sink": {
-                        "type": "DelimitedTextSink",
-                        "storeSettings": {
-                          "type": "AzureBlobFSWriteSettings"
-                        },
+                        "type": "ParquetSink",
                         "formatSettings": {
-                          "type": "DelimitedTextWriteSettings",
-                          "fileExtension": ".txt"
+                          "type": "ParquetWriteSettings",
+                          "enableVertiParquet": true
+                        },
+                        "storeSettings": {
+                          "type": "AzureBlobStorageWriteSettings"
                         },
                         "datasetSettings": {
-                          "annotations": [],
-                          "type": "DelimitedText",
+                          "type": "Parquet",
                           "typeProperties": {
                             "location": {
-                              "type": "AzureBlobFSLocation",
-                              "fileName": {
-                                "value": "@concat(\n    item().table_name, '_',\n    utcNow(), '.csv'\n)",
-                                "type": "Expression"
-                              },
+                              "type": "LakehouseLocation",
                               "folderPath": {
-                                "value": "@concat(\n    'bronze/sql',\n    '/', item().table_name\n)",
+                                "value": "@concat(     'landing/sql',     '/', item().table_name )",
                                 "type": "Expression"
                               },
-                              "fileSystem": "uber-eats-adls"
+                              "fileName": {
+                                "value": "@concat(     item().table_name, '_',     variables('START_TIME'), '.parquet' )",
+                                "type": "Expression"
+                              }
                             },
-                            "columnDelimiter": ",",
-                            "escapeChar": "\\",
-                            "firstRowAsHeader": true,
-                            "quoteChar": "\""
+                            "compressionCodec": "snappy"
                           },
                           "schema": [],
-                          "externalReferences": {
-                            "connection": "44a0db8a-7a06-4dec-96ab-7498d0e3a948"
-                          }
+                          "linkedService": {
+                            "name": "Lakehouse",
+                            "properties": {
+                              "type": "Lakehouse",
+                              "typeProperties": {
+                                "artifactId": "634e2f99-f03c-b5a0-4e0f-60c3f48c698a",
+                                "workspaceId": "00000000-0000-0000-0000-000000000000",
+                                "rootFolder": "Files"
+                              },
+                              "annotations": []
+                            }
+                          },
+                          "annotations": []
                         }
                       },
-                      "enableStaging": false,
                       "translator": {
                         "type": "TabularTranslator",
                         "typeConversion": true,
@@ -272,14 +267,174 @@
                           "allowDataTruncation": true,
                           "treatBooleanAsNumber": false
                         }
+                      },
+                      "enableStaging": false
+                    },
+                    "policy": {
+                      "timeout": "0.12:00:00",
+                      "retry": 0,
+                      "retryIntervalInSeconds": 30,
+                      "secureInput": false,
+                      "secureOutput": false
+                    },
+                    "name": "GENERIC SQL TO ADLS",
+                    "dependsOn": []
+                  },
+                  {
+                    "type": "Script",
+                    "typeProperties": {
+                      "database": "free-sql-db-5456650",
+                      "scripts": [
+                        {
+                          "text": {
+                            "value": "@concat(\n  'UPDATE uber.pipeline_control SET last_watermark_value = CURRENT_TIMESTAMP WHERE source_name = ''',\n  item().source_name,\n  ''' AND table_name = ''',\n  item().table_name,\n  ''';'\n)",
+                            "type": "Expression"
+                          },
+                          "type": "Query"
+                        }
+                      ],
+                      "scriptBlockExecutionTimeout": "02:00:00"
+                    },
+                    "externalReferences": {
+                      "connection": "362b540d-8199-4490-807b-a976f336d960"
+                    },
+                    "policy": {
+                      "timeout": "0.12:00:00",
+                      "retry": 0,
+                      "retryIntervalInSeconds": 30,
+                      "secureInput": false,
+                      "secureOutput": false
+                    },
+                    "name": "UPDATE LATEST TIMESTAMP",
+                    "dependsOn": [
+                      {
+                        "activity": "GENERIC SQL TO ADLS",
+                        "dependencyConditions": [
+                          "Succeeded"
+                        ]
                       }
-                    }
+                    ]
                   }
                 ]
-              }
+              },
+              "name": "SQL ADLS AND API TO BRONZE",
+              "dependsOn": []
             }
           ]
-        }
+        },
+        "name": "LOOPING ALL TABLE DETAILS",
+        "dependsOn": [
+          {
+            "activity": "SET START TIME",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "SetVariable",
+        "typeProperties": {
+          "variableName": "START_TIME",
+          "value": {
+            "value": "@formatDateTime(utcNow(), 'yyyy-MM-dd-hh:mm:ss')",
+            "type": "Expression"
+          }
+        },
+        "policy": {
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "SET START TIME",
+        "dependsOn": [
+          {
+            "activity": "FETCHING TABLE DETAILS",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "00ac5794-7dbd-ad0e-43d3-25edaa38acc5",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "input_array": {
+              "value": {
+                "value": "@string(activity('FETCHING TABLE DETAILS').output.value)",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "bronze_timestamp": {
+              "value": {
+                "value": "@variables('START_TIME')",
+                "type": "Expression"
+              },
+              "type": "string"
+            },
+            "source_file_format": {
+              "value": "parquet",
+              "type": "string"
+            }
+          }
+        },
+        "externalReferences": {
+          "connection": "5a8e895d-752f-4ae6-b95b-6736a04654c8"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "LANDING TO BRONZE",
+        "dependsOn": [
+          {
+            "activity": "LOOPING ALL TABLE DETAILS",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "e9dcf6a8-77b7-a71a-4e65-8294fb506834",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "input_array": {
+              "value": {
+                "value": "@string(activity('FETCHING TABLE DETAILS').output.value)",
+                "type": "Expression"
+              },
+              "type": "string"
+            }
+          }
+        },
+        "externalReferences": {
+          "connection": "5a8e895d-752f-4ae6-b95b-6736a04654c8"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "BRONZE TO SILVER",
+        "dependsOn": [
+          {
+            "activity": "LANDING TO BRONZE",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
       }
     ],
     "variables": {
@@ -299,6 +454,12 @@
         "type": "String"
       },
       "watermark_column": {
+        "type": "String"
+      },
+      "START_TIME": {
+        "type": "String"
+      },
+      "WATERMARK_VALUE": {
         "type": "String"
       }
     }
