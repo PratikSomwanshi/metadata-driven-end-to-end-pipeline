@@ -1,14 +1,1 @@
-[
-  {
-    "name": "adls",
-    "path": "/Files",
-    "target": {
-      "type": "AdlsGen2",
-      "adlsGen2": {
-        "connectionId": "44a0db8a-7a06-4dec-96ab-7498d0e3a948",
-        "location": "https://pratikadls.dfs.core.windows.net",
-        "subpath": "/uber-eats-adls"
-      }
-    }
-  }
-]
+[]
