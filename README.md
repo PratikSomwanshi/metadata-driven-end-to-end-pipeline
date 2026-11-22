@@ -20,26 +20,29 @@ _End-to-end architecture illustrating data ingestion, orchestration, transformat
 
 ## Architecture & Implementation
 
-| Component         | Implementation                                                                  |
-| ----------------- | ------------------------------------------------------------------------------- |
-| Orchestration     | Microsoft Fabric Data Factory                                                   |
-| Landing Layer     | Centralized raw data ingestion into Lakehouse                                   |
-| Bronze Layer      | Raw ingested data                                                               |
-| Silver Layer      | Data cleansing, validation, and transformation using table-specific SQL scripts |
-| Gold Layer        | Business-level transformations and analytics-ready datasets                     |
-| Processing Engine | Apache Spark (PySpark & Spark SQL)                                              |
-| Monitoring        | Azure Logic Apps for email failure notifications                                |
-| Reporting         | Power BI dashboards                                                             |
+| Component             | Implementation                                                                                                                                                                               |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Orchestration         | Microsoft Fabric Data Factory                                                                                                                                                                |
+| Landing Layer         | Centralized raw data ingestion into Lakehouse                                                                                                                                                |
+| Bronze Layer          | Raw ingested data                                                                                                                                                                            |
+| Silver Layer          | Data cleansing, validation, and transformation using table-specific SQL scripts. Implemented SQL MERGE statements for incremental loading to insert new records and update existing records. |
+| Gold Layer            | Business-level transformations and analytics-ready datasets                                                                                                                                  |
+| Processing Engine     | Apache Spark (PySpark & Spark SQL)                                                                                                                                                           |
+| Incremental Ingestion | Timestamp-based filtering in Data Factory to retrieve only records modified after the last successful load, avoiding unnecessary full data extraction.                                       |
+| Monitoring            | Azure Logic Apps for email failure notifications                                                                                                                                             |
+| Reporting             | Power BI dashboards                                                                                                                                                                          |
 
 ## Key Features
 
 - Integrated data ingestion from Azure SQL, ADLS, and REST APIs.
 - Implemented centralized Landing Layer for raw data storage.
 - Designed a Medallion Architecture with Bronze, Silver, and Gold layers.
+- Implemented **timestamp-based incremental data extraction** in Data Factory to process only newly added or modified records.
+- Used **SQL MERGE statements** in the Silver Layer to perform incremental inserts and updates, avoiding full table reloads.
 - Developed table-specific SQL scripts to handle individual validation and transformation requirements.
 - Executed SQL transformation scripts using Spark for Silver and Gold processing.
 - Integrated Logic Apps for automated pipeline failure notifications through email.
-- Built Power BI dashboards for business insights and reporting.
+- Built Power BI dashboards for business insights and reporting. |
 
 ## Technology Stack
 
