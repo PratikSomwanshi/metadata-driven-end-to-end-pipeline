@@ -391,7 +391,7 @@
           "secureInput": false,
           "secureOutput": false
         },
-        "name": "LANDING TO BRONZE",
+        "name": "LANDING TO BRONZE NOTEBOOK",
         "dependsOn": [
           {
             "activity": "LOOPING ALL TABLE DETAILS",
@@ -426,10 +426,36 @@
           "secureInput": false,
           "secureOutput": false
         },
-        "name": "BRONZE TO SILVER",
+        "name": "BRONZE TO SILVER NOTEBOOK",
         "dependsOn": [
           {
-            "activity": "LANDING TO BRONZE",
+            "activity": "LANDING TO BRONZE NOTEBOOK",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "b92eaed1-86bf-94aa-4928-1c4b5ce3d00e",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "externalReferences": {
+          "connection": "5a8e895d-752f-4ae6-b95b-6736a04654c8"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "SILVER TO GOLD NOTEBOOK",
+        "dependsOn": [
+          {
+            "activity": "BRONZE TO SILVER NOTEBOOK",
             "dependencyConditions": [
               "Succeeded"
             ]
